@@ -1,9 +1,1 @@
-Screenshot mein Gemini app ne SVG code ko image bana kar dikha diya hai, isliye wahan copy button nahi dikh raha.
-Neeche diye gaye code box ke upar right corner mein Copy icon (📋) hoga—seedha us par tap karke copy kar lein:
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
-  <rect width="512" height="512" rx="110" fill="#ff0000"/>
-  <polygon points="200,150 200,362 370,256" fill="#ffffff"/>
-</svg>
-
-(Agar abhi bhi copy icon na dikhe, toh is message par long-press (daba kar rakhein) aur Select text / Copy se <svg... se lekar </svg> tak ka hissa copy kar lein.)
-  
+<svg xmlns="[http://www.w3.org/2000/svg](http://www.w3.org/2000/svg)" viewBox="0 0 512 512"><rect width="512" height="512" rx="110" fill="#ff0000"/><polygon points="200,150 200,362 370,256" fill="#ffffff"/></svg>
