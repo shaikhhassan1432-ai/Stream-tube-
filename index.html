@@ -1,0 +1,336 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>StreamTube — YouTube Edition</title>
+  <link rel="manifest" href="manifest.json" />
+  <meta name="theme-color" content="#0f0f0f" />
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+    body { background: #0f0f0f; color: #f1f1f1; font-family: Roboto, system-ui, sans-serif; min-height: 100vh; padding-bottom: 68px; }
+    header { position: sticky; top: 0; z-index: 50; background: #0f0f0f; padding: 10px 14px; display: flex; align-items: center; justify-content: space-between; gap: 10px; border-bottom: 1px solid #222; }
+    .brand { display: flex; align-items: center; gap: 7px; font-weight: 800; font-size: 19px; }
+    .yt-icon { width: 32px; height: 22px; background: #ff0000; border-radius: 6px; display: flex; align-items: center; justify-content: center; color: #fff; font-size: 11px; }
+    .search-wrap { flex: 1; display: flex; background: #222; border-radius: 999px; padding: 6px 12px; border: 1px solid #303030; }
+    .search-wrap input { width: 100%; background: transparent; border: none; color: #fff; font-size: 13px; outline: none; }
+    .icon-btn { background: #222; border: none; color: #fff; width: 34px; height: 34px; border-radius: 50%; font-size: 15px; }
+    .chips-bar { display: flex; gap: 8px; overflow-x: auto; padding: 10px 14px; }
+    .chip { background: #272727; color: #f1f1f1; border: none; padding: 7px 13px; border-radius: 8px; font-size: 13px; white-space: nowrap; }
+    .chip.active { background: #f1f1f1; color: #0f0f0f; font-weight: 600; }
+    .player-container { background: #000; position: sticky; top: 55px; z-index: 40; }
+    .ambient-on { box-shadow: 0 10px 45px rgba(255, 0, 0, 0.35); }
+    .players-grid { display: grid; grid-template-columns: 1fr; }
+    .players-grid.split { grid-template-columns: 1fr 1fr; gap: 2px; }
+    .video-box { position: relative; width: 100%; aspect-ratio: 16 / 9; background: #000; overflow: hidden; }
+    video, canvas { width: 100%; height: 100%; object-fit: contain; display: block; transition: transform 0.25s, filter 0.25s; }
+    .filter-cinema { filter: contrast(1.18) saturate(1.25); }
+    .filter-vivid { filter: saturate(1.55) brightness(1.06); }
+    .filter-noir { filter: grayscale(1) contrast(1.25); }
+    .video-details { padding: 12px 14px; border-bottom: 1px solid #222; }
+    .v-title { font-size: 16px; font-weight: 700; }
+    .v-stats { font-size: 12px; color: #aaa; margin-top: 4px; }
+    .channel-row { display: flex; align-items: center; justify-content: space-between; margin-top: 12px; }
+    .channel-left { display: flex; align-items: center; gap: 10px; }
+    .avatar { width: 36px; height: 36px; border-radius: 50%; background: #ff0000; display: flex; align-items: center; justify-content: center; font-weight: 700; }
+    .sub-btn { background: #f1f1f1; color: #0f0f0f; border: none; padding: 8px 16px; border-radius: 999px; font-size: 13px; font-weight: 600; }
+    .sub-btn.subscribed { background: #272727; color: #f1f1f1; }
+    .action-pills { display: flex; gap: 8px; overflow-x: auto; margin-top: 12px; }
+    .pill { background: #272727; color: #f1f1f1; border: none; padding: 7px 13px; border-radius: 999px; font-size: 12px; white-space: nowrap; }
+    .pill.active { background: #ff0000; color: #fff; }
+    .feed-list { padding: 12px 14px; display: flex; flex-direction: column; gap: 18px; }
+    .yt-thumb { position: relative; width: 100%; aspect-ratio: 16 / 9; border-radius: 12px; overflow: hidden; background: #222; }
+    .yt-thumb img { width: 100%; height: 100%; object-fit: cover; }
+    .duration-badge { position: absolute; bottom: 8px; right: 8px; background: rgba(0,0,0,0.85); color: #fff; font-size: 11px; padding: 2px 6px; border-radius: 4px; }
+    .yt-meta-row { display: flex; gap: 11px; margin-top: 10px; }
+    .yt-card-title { font-size: 14px; font-weight: 600; }
+    .yt-card-sub { font-size: 12px; color: #aaa; margin-top: 3px; }
+    .box-panel { margin: 12px 14px; background: #181818; border-radius: 12px; padding: 12px; border: 1px solid #2a2a2a; }
+    .msg-item { background: #242424; padding: 8px 10px; border-radius: 8px; font-size: 12px; margin-top: 6px; }
+    .input-bar { display: flex; gap: 8px; margin-top: 10px; }
+    .input-bar input { flex: 1; background: #0f0f0f; border: 1px solid #333; color: #fff; padding: 8px 12px; border-radius: 999px; font-size: 12px; outline: none; }
+    .shorts-wrap { padding: 12px 14px; display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .short-item { position: relative; aspect-ratio: 9 / 16; border-radius: 12px; overflow: hidden; background: #222; }
+    .short-item img { width: 100%; height: 100%; object-fit: cover; }
+    .short-info { position: absolute; inset: 0; background: linear-gradient(to top, rgba(0,0,0,0.85), transparent 45%); display: flex; flex-direction: column; justify-content: flex-end; padding: 10px; }
+    .studio-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; padding: 14px; }
+    .stat-box { background: #181818; border: 1px solid #2a2a2a; border-radius: 12px; padding: 14px; }
+    .stat-num { font-size: 22px; font-weight: 800; color: #ff0000; margin-top: 4px; }
+    .bottom-nav { position: fixed; bottom: 0; left: 0; right: 0; height: 58px; background: #0f0f0f; border-top: 1px solid #222; display: flex; justify-content: space-around; align-items: center; z-index: 60; }
+    .nav-btn { background: transparent; border: none; color: #aaa; display: flex; flex-direction: column; align-items: center; gap: 3px; font-size: 10px; }
+    .nav-btn.active { color: #fff; font-weight: 700; }
+    .nav-icon { font-size: 18px; }
+    .upload-circle { width: 38px; height: 38px; border-radius: 50%; background: #272727; border: 1px solid #444; display: flex; align-items: center; justify-content: center; font-size: 22px; color: #fff; }
+    .hidden { display: none !important; }
+    .toast { position: fixed; top: 70px; left: 50%; transform: translateX(-50%); background: #ff0000; color: #fff; padding: 8px 16px; border-radius: 999px; font-size: 12px; font-weight: 600; z-index: 100; }
+  </style>
+</head>
+<body>
+  <div id="toast" class="toast hidden">Updated</div>
+  <header>
+    <div class="brand" onclick="openPage('home')"><div class="yt-icon">▶</div><span>StreamTube</span></div>
+    <div class="search-wrap"><input id="searchBox" type="text" placeholder="Search StreamTube" oninput="renderFeed()" /></div>
+    <button class="icon-btn" onclick="toggleGlow()">✨</button>
+  </header>
+
+  <div id="page-home">
+    <div class="chips-bar">
+      <button class="chip active" onclick="filterCat('All', this)">All</button>
+      <button class="chip" onclick="filterCat('Gaming', this)">Gaming</button>
+      <button class="chip" onclick="filterCat('Tech', this)">Tech</button>
+      <button class="chip" onclick="filterCat('Music', this)">Music</button>
+      <button class="chip" onclick="filterCat('Cinema', this)">Cinema</button>
+    </div>
+    <div id="playerBox" class="player-container ambient-on">
+      <div id="playersGrid" class="players-grid">
+        <div class="video-box">
+          <canvas id="fallbackCanvas" onclick="toggleCanvasPlay()"></canvas>
+          <video id="mainVideo" class="hidden" controls playsinline></video>
+        </div>
+        <div class="video-box hidden" id="splitBox">
+          <video id="secondVideo" controls playsinline muted src="https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerEscapes.mp4"></video>
+        </div>
+      </div>
+    </div>
+    <div class="video-details">
+      <div id="activeTitle" class="v-title">Next-Gen 4K HDR Visual Showcase — StreamTube Original</div>
+      <div id="activeStats" class="v-stats">1.8M views • 2 hours ago • Ambient Mode</div>
+      <div class="channel-row">
+        <div class="channel-left">
+          <div class="avatar" id="channelAvatar">S</div>
+          <div><div id="activeChannel" style="font-size:14px;font-weight:600;">StreamTube Originals</div><div style="font-size:11px;color:#aaa;">2.4M subscribers</div></div>
+        </div>
+        <button id="subBtn" class="sub-btn" onclick="toggleSub()">Subscribe</button>
+      </div>
+      <div class="action-pills">
+        <button id="likeBtn" class="pill" onclick="toggleLike()">👍 <span id="likeText">42K</span></button>
+        <button id="splitBtn" class="pill" onclick="toggleSplit()">🪟 Split-View</button>
+        <button id="partyBtn" class="pill" onclick="toggleParty()">🎉 Watch Party</button>
+        <button id="zoomBtn" class="pill" onclick="toggleZoom()">🔍 Zoom 1.0x</button>
+        <button id="filterBtn" class="pill" onclick="cycleFilter()">🎨 Filter: Off</button>
+        <button class="pill" onclick="saveToWatchLater()">🔖 Save</button>
+      </div>
+    </div>
+    <div id="partyPanel" class="box-panel hidden">
+      <strong style="font-size:13px;color:#ff4e45;">🎉 Live Watch Party (#ST-2026)</strong>
+      <div id="partyMessages"><div class="msg-item"><strong>Rohan:</strong> Full YouTube app feel aa rahi hai! 🔥</div></div>
+      <div class="input-bar"><input id="partyInput" placeholder="Chat with friends..." /><button class="pill active" onclick="addPartyMsg()">Send</button></div>
+    </div>
+    <div class="box-panel">
+      <strong style="font-size:13px;">Comments <span id="commentCount" style="color:#aaa;">(2)</span></strong>
+      <div id="commentList">
+        <div class="msg-item"><strong>@TechExplorer:</strong> Ambient glow and split-screen work so smoothly!</div>
+        <div class="msg-item"><strong>@CinemaLover:</strong> Best dark mode video player UI.</div>
+      </div>
+      <div class="input-bar"><input id="commentInput" placeholder="Add a public comment..." /><button class="pill active" onclick="addComment()">Post</button></div>
+    </div>
+    <div id="feedList" class="feed-list"></div>
+  </div>
+
+  <div id="page-shorts" class="hidden"><div style="padding:14px;font-weight:700;">⚡ StreamTube Shorts</div><div id="shortsGrid" class="shorts-wrap"></div></div>
+  <div id="page-subs" class="hidden"><div style="padding:14px;font-weight:700;">📺 Subscribed Channels</div><div id="subsList" class="feed-list"></div></div>
+  <div id="page-studio" class="hidden">
+    <div style="padding:14px;display:flex;justify-content:space-between;align-items:center;">
+      <div><div style="font-size:18px;font-weight:800;">Your Studio</div><div style="font-size:12px;color:#aaa;">@StreamCreator</div></div>
+      <label class="sub-btn" style="background:#ff0000;color:#fff;">+ Upload<input type="file" accept="video/*" class="hidden" onchange="uploadFromGallery(event)" /></label>
+    </div>
+    <div class="studio-grid">
+      <div class="stat-box"><div style="font-size:12px;color:#aaa;">Views</div><div class="stat-num">128.5K</div></div>
+      <div class="stat-box"><div style="font-size:12px;color:#aaa;">Subscribers</div><div class="stat-num">14,200</div></div>
+      <div class="stat-box"><div style="font-size:12px;color:#aaa;">Watch Hours</div><div class="stat-num">4,850</div></div>
+      <div class="stat-box"><div style="font-size:12px;color:#aaa;">Saved</div><div class="stat-num" id="savedCount">1</div></div>
+    </div>
+    <div style="padding:0 14px;font-weight:700;">🔖 Watch Later & Uploaded</div>
+    <div id="savedList" class="feed-list"></div>
+  </div>
+
+  <nav class="bottom-nav">
+    <button class="nav-btn active" id="nav-home" onclick="openPage('home')"><span class="nav-icon">🏠</span><span>Home</span></button>
+    <button class="nav-btn" id="nav-shorts" onclick="openPage('shorts')"><span class="nav-icon">⚡</span><span>Shorts</span></button>
+    <label class="nav-btn"><div class="upload-circle">+</div><input type="file" accept="video/*" class="hidden" onchange="uploadFromGallery(event)" /></label>
+    <button class="nav-btn" id="nav-subs" onclick="openPage('subs')"><span class="nav-icon">📺</span><span>Subscriptions</span></button>
+    <button class="nav-btn" id="nav-studio" onclick="openPage('studio')"><span class="nav-icon">👤</span><span>You</span></button>
+  <nav>
+      <script>
+    const videoData = [
+      { id: 1, title: "Next-Gen 4K HDR Visual Showcase", channel: "StreamTube Originals", views: "1.8M views", time: "2h ago", duration: "10:24", cat: "Cinema", thumb: "https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?w=600&q=80", url: "" },
+      { id: 2, title: "Cyberpunk City Night Drive — Synthwave", channel: "Neon Beats", views: "940K views", time: "1d ago", duration: "15:40", cat: "Music", thumb: "https://images.unsplash.com/photo-1518770660439-4636190af475?w=600&q=80", url: "" },
+      { id: 3, title: "Pro Gaming Setup & RTX Breakdown 2026", channel: "Tech Pulse", views: "610K views", time: "3d ago", duration: "08:15", cat: "Tech", thumb: "https://images.unsplash.com/photo-1542751371-adc38448a05e?w=600&q=80", url: "" },
+      { id: 4, title: "Open World Action Gameplay — Ultra", channel: "Arena Gamer", views: "2.3M views", time: "5d ago", duration: "22:10", cat: "Gaming", thumb: "https://images.unsplash.com/photo-1534447677768-be436bb09401?w=600&q=80", url: "" },
+      { id: 5, title: "Deep Space & Nebula 4K Film", channel: "Cosmos HD", views: "1.1M views", time: "1w ago", duration: "12:05", cat: "Cinema", thumb: "https://images.unsplash.com/photo-1451187580459-43490279c0fa?w=600&q=80", url: "" }
+    ];
+
+    let currentCat = 'All', currentVideo = videoData[0], savedVideos = [videoData[0]];
+    let isLiked = false, isSubbed = false, isSplit = false, isParty = false, zoomState = 1, filterIndex = 0;
+    const filters = [{ name: 'Off', cls: '' }, { name: 'Cinema', cls: 'filter-cinema' }, { name: 'Vivid', cls: 'filter-vivid' }, { name: 'Noir', cls: 'filter-noir' }];
+
+    function showToast(msg) {
+      const t = document.getElementById('toast');
+      t.textContent = msg;
+      t.classList.remove('hidden');
+      clearTimeout(window.tt);
+      window.tt = setTimeout(() => t.classList.add('hidden'), 1800);
+    }
+
+    function openPage(page) {
+      ['home', 'shorts', 'subs', 'studio'].forEach(p => {
+        document.getElementById('page-' + p).classList.toggle('hidden', p !== page);
+        document.getElementById('nav-' + p).classList.toggle('active', p === page);
+      });
+      window.scrollTo(0, 0);
+    }
+
+    function filterCat(cat, btn) {
+      currentCat = cat;
+      document.querySelectorAll('.chip').forEach(c => c.classList.remove('active'));
+      btn.classList.add('active');
+      renderFeed();
+    }
+
+    function cardHTML(v) {
+      return `<div onclick="selectVideo(${v.id})"><div class="yt-thumb"><img src="${v.thumb}" /><span class="duration-badge">${v.duration}</span></div><div class="yt-meta-row"><div class="avatar" style="width:34px;height:34px;font-size:13px;flex-shrink:0;">${v.channel[0]}</div><div><div class="yt-card-title">${v.title}</div><div class="yt-card-sub">${v.channel} • ${v.views} • ${v.time}</div></div></div></div>`;
+    }
+
+    function renderFeed() {
+      const q = (document.getElementById('searchBox').value || '').toLowerCase();
+      const list = videoData.filter(v => (currentCat === 'All' || v.cat === currentCat) && (v.title.toLowerCase().includes(q) || v.channel.toLowerCase().includes(q)));
+      document.getElementById('feedList').innerHTML = list.map(cardHTML).join('');
+      document.getElementById('subsList').innerHTML = videoData.slice(0, 3).map(cardHTML).join('');
+      document.getElementById('savedList').innerHTML = savedVideos.map(cardHTML).join('');
+      document.getElementById('savedCount').textContent = savedVideos.length;
+      document.getElementById('shortsGrid').innerHTML = videoData.map(v => `<div class="short-item" onclick="selectVideo(${v.id});openPage('home');"><img src="${v.thumb}" /><div class="short-info"><div style="font-size:12px;font-weight:700;">${v.title}</div><div style="font-size:10px;color:#ddd;margin-top:4px;">${v.views}</div></div></div>`).join('');
+    }
+
+    function selectVideo(id) {
+      const v = videoData.find(x => x.id === id);
+      if (!v) return;
+      currentVideo = v;
+      const vid = document.getElementById('mainVideo');
+      const cvs = document.getElementById('fallbackCanvas');
+      if (v.url) {
+        cvs.classList.add('hidden');
+        vid.classList.remove('hidden');
+        vid.src = v.url;
+        vid.play().catch(() => {});
+      } else {
+        vid.classList.add('hidden');
+        cvs.classList.remove('hidden');
+      }
+      document.getElementById('activeTitle').textContent = v.title;
+      document.getElementById('activeStats').textContent = `${v.views} • ${v.time} • Ambient Mode`;
+      document.getElementById('activeChannel').textContent = v.channel;
+      document.getElementById('channelAvatar').textContent = v.channel[0];
+      window.scrollTo(0, 0);
+      showToast('Playing: ' + v.title.slice(0, 22));
+    }
+
+    let canvasPlaying = true, frame = 0;
+    function startCinemaCanvas() {
+      const cvs = document.getElementById('fallbackCanvas');
+      const ctx = cvs.getContext('2d');
+      cvs.width = 640; cvs.height = 360;
+      function loop() {
+        if (canvasPlaying) frame++;
+        const g = ctx.createLinearGradient(0, 0, 640, 360);
+        g.addColorStop(0, '#180505');
+        g.addColorStop(0.5, `hsl(${(frame * 1.2) % 360}, 75%, 28%)`);
+        g.addColorStop(1, '#09090b');
+        ctx.fillStyle = g;
+        ctx.fillRect(0, 0, 640, 360);
+        ctx.fillStyle = '#fff';
+        ctx.font = 'bold 20px system-ui';
+        ctx.textAlign = 'center';
+        ctx.fillText(currentVideo.title.slice(0, 34), 320, 165);
+        ctx.font = '13px system-ui';
+        ctx.fillStyle = '#f87171';
+        ctx.fillText(canvasPlaying ? '● PLAYING 60FPS STREAM (Tap to Pause)' : '❚❚ PAUSED (Tap to Play)', 320, 196);
+        ctx.fillStyle = 'rgba(255,255,255,0.2)';
+        ctx.fillRect(40, 320, 560, 4);
+        ctx.fillStyle = '#ff0000';
+        ctx.fillRect(40, 320, frame % 560, 4);
+        requestAnimationFrame(loop);
+      }
+      loop();
+    }
+    function toggleCanvasPlay() { canvasPlaying = !canvasPlaying; showToast(canvasPlaying ? '▶ Playing' : '❚❚ Paused'); }
+
+    function toggleLike() {
+      isLiked = !isLiked;
+      document.getElementById('likeBtn').classList.toggle('active', isLiked);
+      document.getElementById('likeText').textContent = isLiked ? '42.1K' : '42K';
+      showToast(isLiked ? 'Liked 👍' : 'Unliked');
+    }
+    function toggleSub() {
+      isSubbed = !isSubbed;
+      const b = document.getElementById('subBtn');
+      b.textContent = isSubbed ? 'Subscribed ✓' : 'Subscribe';
+      b.classList.toggle('subscribed', isSubbed);
+      showToast(isSubbed ? 'Subscribed ✓' : 'Unsubscribed');
+    }
+    function toggleGlow() {
+      const on = document.getElementById('playerBox').classList.toggle('ambient-on');
+      showToast(on ? '✨ Glow ON' : 'Glow OFF');
+    }
+    function toggleSplit() {
+      isSplit = !isSplit;
+      document.getElementById('playersGrid').classList.toggle('split', isSplit);
+      document.getElementById('splitBox').classList.toggle('hidden', !isSplit);
+      document.getElementById('splitBtn').classList.toggle('active', isSplit);
+      showToast(isSplit ? '🪟 Split-View ON' : 'Split-View OFF');
+    }
+    function toggleParty() {
+      isParty = !isParty;
+      document.getElementById('partyPanel').classList.toggle('hidden', !isParty);
+      document.getElementById('partyBtn').classList.toggle('active', isParty);
+      showToast(isParty ? '🎉 Watch Party ON' : 'Party Closed');
+    }
+    function toggleZoom() {
+      zoomState = zoomState === 1 ? 1.25 : zoomState === 1.25 ? 1.5 : 1;
+      document.getElementById('fallbackCanvas').style.transform = `scale(${zoomState})`;
+      document.getElementById('mainVideo').style.transform = `scale(${zoomState})`;
+      document.getElementById('zoomBtn').textContent = `🔍 Zoom ${zoomState}x`;
+      showToast(`Zoom ${zoomState}x`);
+    }
+    function cycleFilter() {
+    filterIndex = (filterIndex + 1) % filters.length;
+      const f = filters[filterIndex];
+      document.getElementById('fallbackCanvas').className = document.getElementById('fallbackCanvas').classList.contains('hidden') ? 'hidden ' + f.cls : f.cls;
+      document.getElementById('mainVideo').className = document.getElementById('mainVideo').classList.contains('hidden') ? 'hidden ' + f.cls : f.cls;
+      document.getElementById('filterBtn').textContent = `🎨 Filter: ${f.name}`;
+      showToast(`Filter: ${f.name}`);
+    }
+    function saveToWatchLater() {
+      if (!savedVideos.some(v => v.id === currentVideo.id)) { savedVideos.unshift(currentVideo); renderFeed(); }
+      showToast('🔖 Saved to Watch Later');
+    }
+    function addPartyMsg() {
+      const i = document.getElementById('partyInput');
+      if (!i.value.trim()) return;
+      document.getElementById('partyMessages').innerHTML += `<div class="msg-item"><strong>You:</strong> ${i.value}</div>`;
+      i.value = '';
+    }
+    function addComment() {
+      const i = document.getElementById('commentInput');
+      if (!i.value.trim()) return;
+      const l = document.getElementById('commentList');
+      l.innerHTML = `<div class="msg-item"><strong>@You:</strong> ${i.value}</div>` + l.innerHTML;
+      document.getElementById('commentCount').textContent = `(${l.children.length})`;
+      i.value = '';
+      showToast('Comment posted 💬');
+    }
+    function uploadFromGallery(e) {
+      const f = e.target.files[0];
+      if (!f) return;
+      const nv = { id: Date.now(), title: f.name.replace(/\.[^/.]+$/, ""), channel: "Your Channel", views: "Just now", time: "Uploaded", duration: "HD", cat: "Tech", thumb: "https://images.unsplash.com/photo-1611162617474-5b21e879e113?w=600&q=80", url: URL.createObjectURL(f) };
+      videoData.unshift(nv); savedVideos.unshift(nv); renderFeed(); openPage('home'); selectVideo(nv.id);
+    }
+
+    startCinemaCanvas();
+    renderFeed();
+    if ('serviceWorker' in navigator) {
+    navigator.serviceWorker.register('./sw.js').catch(() => {});
+    }
+  </script>
+</body>
+</html>
+ 
