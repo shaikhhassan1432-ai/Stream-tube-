@@ -1,5 +1,4 @@
-{
-  "name": "StreamTube",
+{"name": "StreamTube",
   "short_name": "StreamTube",
   "start_url": "/Stream-tube-/index.html",
   "scope": "/Stream-tube-/",
@@ -8,10 +7,10 @@
   "theme_color": "#ff0000",
   "icons": [
     {
-      "src": "/Stream-tube-/icon.svg",
-      "sizes": "any",
-      "type": "image/svg+xml",
-      "purpose": "any maskable"
+      "src": "https://cdn-icons-png.flaticon.com/512/1384/1384060.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
     }
   ]
 }
